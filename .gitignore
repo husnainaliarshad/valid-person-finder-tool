@@ -1,0 +1,12 @@
+# Environment and secrets (never commit API keys)
+.env
+backend/.env
+
+# Python
+backend/venv
+__pycache__
+*.pyc
+*.pyo
+
+# Logs
+*.log
