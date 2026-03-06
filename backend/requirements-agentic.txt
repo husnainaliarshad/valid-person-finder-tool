@@ -1,0 +1,6 @@
+# Agentic (CrewAI) mode – install only if you want /api/find-agentic.
+# Requires Python 3.10, 3.11, or 3.12 (CrewAI does not support 3.13+ yet).
+-r requirements.txt
+crewai>=0.80.0
+# LLM for agentic mode (Ollama only)
+langchain-ollama>=0.2.0

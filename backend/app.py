@@ -1,8 +1,20 @@
 """
 Valid Person Finder API: accepts company + designation, returns structured JSON.
+Includes optional agentic endpoint (CrewAI Researcher / Validator / Reporter).
 """
 
 import os
+from pathlib import Path
+
+# Load .env from backend directory (e.g. OLLAMA_MODEL)
+from dotenv import load_dotenv
+load_dotenv(Path(__file__).resolve().parent / ".env")
+
+# Agentic mode uses Ollama only; CrewAI/LangChain still require OPENAI_API_KEY to be set in some paths.
+# Set a placeholder so they don't error; OpenAI is never called.
+if not os.environ.get("OPENAI_API_KEY"):
+    os.environ["OPENAI_API_KEY"] = "ollama-no-openai"
+
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
@@ -65,6 +77,63 @@ def find_person():
             "confidence_score": 0.0,
             "found": False,
             "message": f"An error occurred: {str(e)}",
+        }), 500
+
+
+@app.route("/api/find-agentic", methods=["POST"])
+def find_person_agentic():
+    """
+    Same as /api/find but uses the CrewAI agentic pipeline (Researcher, Validator, Reporter).
+    POST body: { "company": "...", "designation": "..." }
+    Uses Ollama (run: ollama run llama2). No API key.
+    """
+    try:
+        data = request.get_json() or {}
+        company = (data.get("company") or "").strip()
+        designation = (data.get("designation") or "").strip()
+
+        if not company or not designation:
+            return jsonify({
+                "first_name": None,
+                "last_name": None,
+                "current_title": designation or None,
+                "source_url": None,
+                "confidence_score": 0.0,
+                "found": False,
+                "message": "Please provide both company and designation.",
+                "agentic": True,
+            }), 400
+
+        try:
+            from crew_person_finder import run_agentic_find
+        except ImportError as e:
+            return jsonify({
+                "first_name": None,
+                "last_name": None,
+                "current_title": None,
+                "source_url": None,
+                "confidence_score": 0.0,
+                "found": False,
+                "message": (
+                    "Agentic mode requires optional dependencies. "
+                    "Use Python 3.10–3.12 and run: pip install -r requirements-agentic.txt. "
+                    "Then install Ollama and run: ollama run llama2"
+                ),
+                "agentic": True,
+            }), 503
+
+        result = run_agentic_find(company, designation)
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({
+            "first_name": None,
+            "last_name": None,
+            "current_title": None,
+            "source_url": None,
+            "confidence_score": 0.0,
+            "found": False,
+            "message": f"Agentic error: {str(e)}",
+            "agentic": True,
         }), 500
 
 

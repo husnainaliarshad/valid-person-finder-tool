@@ -6,6 +6,7 @@ const API_BASE = import.meta.env.VITE_API_URL || ''
 function App() {
   const [company, setCompany] = useState('')
   const [designation, setDesignation] = useState('')
+  const [useAgentic, setUseAgentic] = useState(false)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState(null)
@@ -15,8 +16,9 @@ function App() {
     setError(null)
     setResult(null)
     setLoading(true)
+    const endpoint = useAgentic ? `${API_BASE}/api/find-agentic` : `${API_BASE}/api/find`
     try {
-      const res = await fetch(`${API_BASE}/api/find`, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ company: company.trim(), designation: designation.trim() }),
@@ -64,8 +66,19 @@ function App() {
             disabled={loading}
           />
         </div>
+        <div className="field checkbox-field">
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={useAgentic}
+              onChange={(e) => setUseAgentic(e.target.checked)}
+              disabled={loading}
+            />
+            Use agentic search (CrewAI: Researcher → Validator → Reporter)
+          </label>
+        </div>
         <button type="submit" className="submit" disabled={loading}>
-          {loading ? 'Searching…' : 'Search'}
+          {loading ? (useAgentic ? 'Agentic search…' : 'Searching…') : 'Search'}
         </button>
       </form>
 
@@ -77,7 +90,7 @@ function App() {
 
       {result && !error && (
         <section className="result" aria-live="polite">
-          <h2>Result</h2>
+          <h2>Result {result.agentic && <span className="badge agentic-badge">Agentic</span>}</h2>
           {result.found ? (
             <div className="result-card success">
               <div className="name">
